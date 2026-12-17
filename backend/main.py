@@ -1,13 +1,20 @@
 import os
 import json
 from typing import Literal, List
+
+# FastAPI crea la API; Pydantic valida los datos que entran y salen.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+# Cliente y configuración de respuesta del SDK de Google Gemini.
 from google import genai
 from google.genai import types
 
+# La aplicación registra rutas HTTP y genera su documentación automáticamente.
 app = FastAPI(title="Bullyómetro AI API")
+
+# CORS controla qué páginas web pueden llamar a esta API desde el navegador.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -15,10 +22,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# La clave se lee del entorno; no debe escribirse directamente en el código.
 client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
+# Estos modelos describen y validan la forma de los datos recibidos y devueltos.
 class SolicitudTraduccion(BaseModel):
     texto: str
+    # Literal restringe el campo a una de estas dos opciones.
     modo: Literal["decodificar", "suavizar"]
 
 class RespuestaTraduccion(BaseModel):
@@ -34,21 +44,26 @@ class ResumenPersona(BaseModel):
     rosados: int
 
 class SolicitudDrama(BaseModel):
+    # Cada elemento de la lista debe cumplir el modelo ResumenPersona.
     participantes: List[ResumenPersona]
 
+# El decorador conecta esta función con las solicitudes POST a esta ruta.
 @app.post("/traducir-tono", response_model=RespuestaTraduccion)
 def traducir_tono(datos: SolicitudTraduccion):
+    # Las cadenas entre paréntesis se concatenan automáticamente.
     instruccion = (
         "Eres un traductor humorístico de comunicación de oficina. "
         "Mantén siempre un tono ligero, gracioso y apto para colegas, nunca ofensivo. "
         "Clasifica la tensión en: verde (aceptable), amarillo (regular), "
         "naranja (molesto) o rosado (peligroso)."
     )
+    # Las f-strings insertan valores del modelo validado dentro del texto.
     prompt = (
         f"Modo: {datos.modo}. Analiza este mensaje laboral: '{datos.texto}'. "
         "Si es 'decodificar', explica con humor qué quiso decir realmente. "
         "Si es 'suavizar', reescríbelo de forma ultra diplomática."
     )
+    # Envía el prompt a Gemini y pide una respuesta JSON con la forma indicada.
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=prompt,
@@ -58,10 +73,13 @@ def traducir_tono(datos: SolicitudTraduccion):
             response_schema=RespuestaTraduccion,
         ),
     )
+    # Convierte el JSON que devuelve Gemini en un diccionario de Python.
     return json.loads(response.text)
 
+# Esta ruta recibe puntajes y devuelve un veredicto generado por Gemini.
 @app.post("/analizar-drama")
 def analizar_drama(datos: SolicitudDrama):
+    # model_dump_json serializa el modelo validado para incluirlo en el prompt.
     prompt = (
         f"Aquí están los puntajes de la oficina esta semana: {datos.model_dump_json()}. "
         "Actúa como un juez de paz dramático pero chistoso. Da un veredicto de 3 líneas "
