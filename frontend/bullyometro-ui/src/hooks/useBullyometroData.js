@@ -1,10 +1,54 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase, supabaseConfigurado } from '../lib/supabaseClient';
 
 export function useBullyometroData() {
   const [integrantes, setIntegrantes] = useState([]);
   const [puntos, setPuntos] = useState([]);
   const [errorDatos, setErrorDatos] = useState('');
+  const [historialReportes, setHistorialReportes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bullyometro_historial') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [estadoBloqueo, setEstadoBloqueo] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bullyometro_bloqueos') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [confirmacionLimite, setConfirmacionLimite] = useState(null);
+  const [mensajeBloqueo, setMensajeBloqueo] = useState('');
+  const resolverConfirmacion = useRef(null);
+
+  const guardarHistorial = (historial) => {
+    setHistorialReportes(historial);
+    localStorage.setItem('bullyometro_historial', JSON.stringify(historial));
+  };
+
+  const guardarBloqueos = (bloqueos) => {
+    setEstadoBloqueo(bloqueos);
+    localStorage.setItem('bullyometro_bloqueos', JSON.stringify(bloqueos));
+  };
+
+  const pedirConfirmacionLimite = () =>
+    new Promise((resolve) => {
+      resolverConfirmacion.current = resolve;
+      setConfirmacionLimite({
+        titulo: 'Ay pero este si llora',
+        mensaje: '¿Quieres seguir reportando?',
+      });
+    });
+
+  const responderConfirmacionLimite = (continuar) => {
+    setConfirmacionLimite(null);
+    if (resolverConfirmacion.current) {
+      resolverConfirmacion.current(continuar);
+      resolverConfirmacion.current = null;
+    }
+  };
 
   useEffect(() => {
     if (!supabaseConfigurado || !supabase) return;
@@ -42,12 +86,73 @@ export function useBullyometroData() {
   }, []);
 
   const sumarPunto = async (integranteId, tablero, color, reportandoComoId) => {
-    if (!supabase) return;
+    if (!supabase) return false;
 
-    if (tablero === 'bullygnometro') return;
+    if (tablero === 'bullygnometro') return false;
     if (!reportandoComoId) {
-      setErrorDatos('Selecciona quién está reportando antes de sumar un punto.');
-      return;
+      setErrorDatos('Buen ñame, indique a nombre de quien esta reportando');
+      return false;
+    }
+
+    const ahora = Date.now();
+    let bloqueosGuardados = estadoBloqueo;
+    try {
+      bloqueosGuardados = JSON.parse(localStorage.getItem('bullyometro_bloqueos') || '{}');
+    } catch {
+      bloqueosGuardados = estadoBloqueo;
+    }
+    const bloqueoActual = bloqueosGuardados[reportandoComoId];
+    if (bloqueoActual && bloqueoActual > ahora) {
+      setMensajeBloqueo('Ya está bueno, a dar querella a otro lado por un tiempo.');
+      return false;
+    }
+
+    const ventanaInicio = ahora - (10 * 60 * 1000);
+    let historialGuardado = historialReportes;
+    try {
+      historialGuardado = JSON.parse(localStorage.getItem('bullyometro_historial') || '[]');
+    } catch {
+      historialGuardado = historialReportes;
+    }
+    const reportesRecientes = historialGuardado.filter(
+      (reporte) =>
+        reporte.reportandoComoId === reportandoComoId &&
+        reporte.timestamp >= ventanaInicio
+    );
+
+    if (reportesRecientes.length >= 10) {
+      const nuevoBloqueo = ahora + (5 * 60 * 1000);
+      guardarBloqueos({
+        ...bloqueosGuardados,
+        [reportandoComoId]: nuevoBloqueo,
+      });
+      setMensajeBloqueo('Ya está bueno, a dar querella a otro lado por un tiempo.');
+      return false;
+    }
+
+    if (reportesRecientes.length >= 5) {
+      let confirmados = {};
+      try {
+        confirmados = JSON.parse(
+          localStorage.getItem('bullyometro_confirmados_limite') || '{}'
+        );
+      } catch {
+        confirmados = {};
+      }
+
+      const confirmacionExpira = confirmados[reportandoComoId] || 0;
+      if (confirmacionExpira < ahora) {
+        const continuar = await pedirConfirmacionLimite();
+        if (!continuar) {
+          setErrorDatos('Reporte cancelado.');
+          return false;
+        }
+        confirmados[reportandoComoId] = ahora + (10 * 60 * 1000);
+        localStorage.setItem(
+          'bullyometro_confirmados_limite',
+          JSON.stringify(confirmados)
+        );
+      }
     }
 
     const registros = [
@@ -58,8 +163,24 @@ export function useBullyometroData() {
     const { error } = await supabase.from('puntos').insert(registros);
     if (error) {
       setErrorDatos(`Supabase ${error.code || ''}: ${error.message}`);
+      return false;
     } else {
       setErrorDatos('');
+      const reporte = {
+        reportandoComoId,
+        integranteId,
+        tablero,
+        color,
+        timestamp: ahora,
+      };
+      const nuevoHistorial = [
+        reporte,
+        ...historialGuardado.filter(
+          (item) => item.timestamp >= ahora - (10 * 60 * 1000)
+        ),
+      ].slice(0, 100);
+      guardarHistorial(nuevoHistorial);
+      return true;
     }
   };
 
@@ -118,5 +239,11 @@ export function useBullyometroData() {
     actualizarIntegrante,
     supabaseConfigurado,
     errorDatos,
+    historialReportes,
+    estadoBloqueo,
+    confirmacionLimite,
+    responderConfirmacionLimite,
+    mensajeBloqueo,
+    cerrarMensajeBloqueo: () => setMensajeBloqueo(''),
   };
 }

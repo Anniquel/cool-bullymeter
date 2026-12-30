@@ -28,14 +28,26 @@ export default function App() {
     actualizarIntegrante,
     supabaseConfigurado,
     errorDatos,
+    historialReportes,
+    estadoBloqueo,
+    confirmacionLimite,
+    responderConfirmacionLimite,
+    mensajeBloqueo,
+    cerrarMensajeBloqueo,
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
+  const [mensajeReporte, setMensajeReporte] = useState('');
 
   useEffect(() => {
-    if (!reportandoComoId && integrantes.length > 0) {
-      setReportandoComoId(String(integrantes[0].id));
-    }
-  }, [integrantes, reportandoComoId]);
+    setReportandoComoId('');
+  }, []);
+
+  useEffect(() => {
+    if (!errorDatos) return;
+    setMensajeReporte(errorDatos);
+    const timeout = window.setTimeout(() => setMensajeReporte(''), 7000);
+    return () => window.clearTimeout(timeout);
+  }, [errorDatos]);
 
   const cerrarModalIntegrante = () => {
     setModalIntegrante(false);
@@ -82,8 +94,58 @@ export default function App() {
     if (guardado) cerrarModalIntegrante();
   };
 
+  const ahora = Date.now();
+  const reportesRecientes = historialReportes.filter(
+    (reporte) => reporte.timestamp >= ahora - (10 * 60 * 1000)
+  );
+  const reportesPorPersona = reportesRecientes.reduce((resumen, reporte) => {
+    const nombre = integrantes.find(
+      (integrante) => String(integrante.id) === String(reporte.reportandoComoId)
+    )?.nombre || 'Integrante';
+    resumen[nombre] = (resumen[nombre] || 0) + 1;
+    return resumen;
+  }, {});
+  const reporterosRecientes = Object.entries(reportesPorPersona)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+
   return (
     <div className="app-shell">
+      {mensajeReporte && (
+        <div className="report-toast" role="alert">
+          <span>¡Atención!</span>
+          {mensajeReporte}
+        </div>
+      )}
+      {confirmacionLimite && (
+        <div className="modal-backdrop limit-backdrop">
+          <section className="limit-modal" role="dialog" aria-modal="true">
+            <h2>{confirmacionLimite.titulo}</h2>
+            <p>{confirmacionLimite.mensaje}</p>
+            <div className="limit-actions">
+              <button type="button" onClick={() => responderConfirmacionLimite(false)}>
+                No, detener
+              </button>
+              <button type="button" onClick={() => responderConfirmacionLimite(true)}>
+                Sí, continuar
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {mensajeBloqueo && (
+        <div className="modal-backdrop limit-backdrop">
+          <section className="limit-modal" role="dialog" aria-modal="true">
+            <h2>¡Ya está bueno!</h2>
+            <p>A dar querella a otro lado por un tiempo.</p>
+            <div className="limit-actions">
+              <button type="button" onClick={cerrarMensajeBloqueo}>
+                Entendido
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       <header className="top-bar">
         <div className="brand">
           <span className="brand-icon"><Shield size={20} /></span>
@@ -100,7 +162,7 @@ export default function App() {
               onChange={(event) => setReportandoComoId(event.target.value)}
               disabled={integrantes.length === 0}
             >
-              {integrantes.length === 0 && <option value="">Sin integrantes</option>}
+              <option value="">Seleccionar integrante</option>
               {integrantes.map((integrante) => (
                 <option key={integrante.id} value={integrante.id}>
                   {integrante.nombre}
@@ -132,6 +194,18 @@ export default function App() {
         )}
 
         <Navbar pestana={pestana} onCambiarPestana={setPestana} />
+
+        {reporterosRecientes.length > 0 && (
+          <section className="recent-reports" aria-label="Reportes recientes">
+            <div className="recent-reports-title">Actividad reciente</div>
+            {reporterosRecientes.map(([nombre, cantidad]) => (
+              <div className="recent-report" key={nombre}>
+                <span>{nombre} reportó recientemente</span>
+                <strong>{cantidad} puntos reportados</strong>
+              </div>
+            ))}
+          </section>
+        )}
 
         {pestana !== 'traductor' ? (
           <>
