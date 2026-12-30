@@ -34,7 +34,7 @@ button {
   height: 94px;
   padding: 14px 34px 12px 34px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   color: #17162b;
   background:
@@ -50,7 +50,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 0;
 }
 
 .brand-icon {
@@ -63,6 +63,8 @@ button {
   border: 2px solid #17162b;
   border-radius: 10px;
   box-shadow: 3px 3px 0 #17162b;
+  background: #ffc928;
+  color: #17162b;
 }
 
 .brand strong {
@@ -88,7 +90,6 @@ button {
 }
 
 .companeros-button {
-  margin-top: 24px;
   height: 44px;
   padding: 0 16px;
   background: #fff;
@@ -97,6 +98,43 @@ button {
   border-radius: 10px;
   box-shadow: 4px 4px 0 #17162b;
   font-weight: 900;
+  cursor: pointer;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-actions .companeros-button {
+  margin-top: 0;
+}
+
+.reporter-select {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.reporter-select select {
+  min-width: 210px;
+  height: 38px;
+  padding: 0 34px 0 10px;
+  color: #17162b;
+  background: #fff;
+  border: 2px solid #17162b;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #17162b;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: none;
   cursor: pointer;
 }
 
@@ -368,6 +406,35 @@ button {
   font-size: 10px;
 }
 
+.member-info div > .member-nickname {
+  display: block;
+  margin-top: 3px;
+  color: #68677d;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.member-info div > .special-badge {
+  display: inline-flex;
+  margin-top: 7px;
+  padding: 6px 9px;
+  color: #9e4c00;
+  background: #fff1c7;
+  border: 2px solid #e2a52a;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.member-info div > .special-badge.danger {
+  color: #a33c56;
+  background: #ffe1ea;
+  border-color: #ff88ad;
+}
+
 .member-score {
   min-width: 60px;
   text-align: right;
@@ -450,6 +517,64 @@ button {
   background: #17162b;
   border-radius: 999px;
   font-size: 9px;
+}
+
+.readonly-card {
+  min-height: 178px;
+  background: #fbfaf7;
+}
+
+.readonly-card .point-dots {
+  min-height: 34px;
+  padding-bottom: 4px;
+}
+
+.readonly-color-detail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.readonly-color {
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: 15px 1fr auto;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px;
+  background: #fff;
+  border: 2px solid #17162b;
+  border-radius: 8px;
+  box-shadow: 1.5px 2px 0 #17162b;
+  text-align: left;
+}
+
+.readonly-dot {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid #17162b;
+  border-radius: 50%;
+}
+
+.readonly-dot.verde { background: #39bea2; }
+.readonly-dot.amarillo { background: #ffc928; }
+.readonly-dot.naranja { background: #fb8d3c; }
+.readonly-dot.rosado { background: #ff4b94; }
+
+.readonly-label {
+  min-width: 0;
+  color: #77758a;
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.readonly-color strong {
+  min-width: 24px;
+  color: #17162b;
+  font-size: 16px;
+  text-align: right;
 }
 
 .mt-6 {
@@ -740,8 +865,17 @@ button {
 
 @media (max-width: 700px) {
   .top-bar {
-    height: 86px;
+    min-height: 136px;
+    height: auto;
     padding: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+  }
+
+  .brand {
+    width: 100%;
+    margin-top: 0;
   }
 
   .brand strong {
@@ -752,6 +886,30 @@ button {
   .companeros-button {
     padding: 0 10px;
     font-size: 12px;
+  }
+
+  .header-actions {
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .reporter-select {
+    max-width: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .reporter-select span {
+    white-space: nowrap;
+  }
+
+  .reporter-select select {
+    min-width: 150px;
+    max-width: 150px;
   }
 
   .content {
@@ -776,6 +934,10 @@ button {
 
   .color-actions {
     gap: 5px;
+  }
+
+  .readonly-color-detail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .member-card {

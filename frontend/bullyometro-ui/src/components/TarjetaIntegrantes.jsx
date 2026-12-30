@@ -3,10 +3,18 @@ import { Plus } from 'lucide-react';
 import { COLORES } from '../utils/constantes';
 import { contarPuntosPorColor } from '../utils/calculos';
 
-export function TarjetaIntegrante({ persona, tablero, puntos, onSumarPunto }) {
+export function TarjetaIntegrante({
+  persona,
+  tablero,
+  puntos,
+  onSumarPunto,
+  soloLectura = false,
+  martirId = null,
+}) {
   const [animandoColor, setAnimandoColor] = useState(null);
 
   const manejarClic = (colorId) => {
+    if (soloLectura) return;
     setAnimandoColor(colorId);
     setTimeout(() => setAnimandoColor(null), 350);
     onSumarPunto(persona.id, tablero, colorId);
@@ -27,14 +35,80 @@ export function TarjetaIntegrante({ persona, tablero, puntos, onSumarPunto }) {
     .join('')
     .toUpperCase();
 
+  const puntosColor = Object.fromEntries(
+    COLORES.map((color) => [
+      color.id,
+      contarPuntosPorColor(puntos, persona.id, tablero, color.id),
+    ])
+  );
+
+  const integrantesTotales = puntos
+    .filter((punto) => punto.tablero === tablero)
+    .reduce((totales, punto) => {
+      totales[punto.integrante_id] = (totales[punto.integrante_id] || 0) + 1;
+      return totales;
+    }, {});
+  const mayorCantidad = Math.max(0, ...Object.values(integrantesTotales));
+  const cantidadPersona = integrantesTotales[persona.id] || 0;
+
+  let etiquetaEspecial = '';
+  if (soloLectura) {
+    if (String(martirId) === String(persona.id)) {
+      etiquetaEspecial = 'Mártir Oficial de la Oficina';
+    } else if (total >= 4) {
+      etiquetaEspecial = 'Aguanta Vara';
+    } else if (total >= 4) {
+      etiquetaEspecial = 'Aguanta Vara';
+    } else if (total >= 1) {
+      etiquetaEspecial = 'Necesita un Café';
+    }
+  } else {
+    if (puntosPersona.length === 0 || (puntosColor.verde > 0 && puntosPersona.length === puntosColor.verde)) {
+      etiquetaEspecial = 'Angelito de la oficina';
+    } else if (puntosColor.rosado >= 5) {
+      etiquetaEspecial = 'Amenaza Nivel RRHH';
+    } else if (puntosColor.naranja >= 1) {
+      etiquetaEspecial = 'Francotirador verbal';
+    } else if (cantidadPersona > 0 && cantidadPersona === mayorCantidad) {
+      etiquetaEspecial = 'Top Bully';
+    } else if (puntosColor.naranja >= 2 || puntosColor.amarillo >= 2) {
+      etiquetaEspecial = 'Alerta de Tensión';
+    }
+  }
+
   return (
-    <article className="member-card">
+    <article className={`member-card ${soloLectura ? 'readonly-card' : ''}`}>
       <div className="member-head">
         <div className="member-info">
           <span className="avatar">{iniciales}</span>
           <div>
             <h3>{persona.nombre}</h3>
-            {persona.apodo && <span>{persona.apodo}</span>}
+            {persona.apodo && <span className="member-nickname">{persona.apodo}</span>}
+            {etiquetaEspecial && (
+              <span className={`special-badge ${
+                puntosColor.rosado >= 2 || etiquetaEspecial === 'Mártir Oficial de la Oficina'
+                  ? 'danger'
+                  : ''
+              }`}>
+                {etiquetaEspecial === 'Mártir Oficial de la Oficina'
+                  ? '🎖 ' + etiquetaEspecial
+                  : etiquetaEspecial === 'Sobreviviente Heroico'
+                    ? '🛡 ' + etiquetaEspecial
+                    : etiquetaEspecial === 'Aguanta Vara'
+                      ? '💪 ' + etiquetaEspecial
+                      : etiquetaEspecial === 'Necesita un Café'
+                        ? '☕ ' + etiquetaEspecial
+                        : puntosColor.rosado >= 2
+                          ? '⚠ ' + etiquetaEspecial
+                          : etiquetaEspecial === 'Top Bully'
+                            ? '🏆 ' + etiquetaEspecial
+                            : etiquetaEspecial === 'Angelito de la oficina'
+                              ? '😇 ' + etiquetaEspecial
+                              : etiquetaEspecial === 'Francotirador verbal'
+                                ? '🎯 ' + etiquetaEspecial
+                                : '⚡ ' + etiquetaEspecial}
+              </span>
+            )}
           </div>
         </div>
         <div className="member-score">
@@ -52,31 +126,52 @@ export function TarjetaIntegrante({ persona, tablero, puntos, onSumarPunto }) {
         ))}
       </div>
 
-      <div className="color-actions">
-        {COLORES.map((color) => {
-          const cantidad = contarPuntosPorColor(
-            puntos,
-            persona.id,
-            tablero,
-            color.id
-          );
+      {soloLectura ? (
+        <div className="readonly-color-detail" aria-label="Detalle de puntos por color">
+          {COLORES.map((color) => {
+            const cantidad = contarPuntosPorColor(
+              puntos,
+              persona.id,
+              tablero,
+              color.id
+            );
 
-          return (
-            <button
-              key={color.id}
-              type="button"
-              onClick={() => manejarClic(color.id)}
-              className={`color-button ${color.id} ${
-                animandoColor === color.id ? 'is-active' : ''
-              }`}
-            >
-              <Plus size={12} />
-              1
-              {cantidad > 0 && <span className="color-count">{cantidad}</span>}
-            </button>
-          );
-        })}
-      </div>
+            return (
+              <div className={`readonly-color ${color.id}`} key={color.id}>
+                <span className={`readonly-dot ${color.id}`} />
+                <span className="readonly-label">{color.etiqueta}</span>
+                <strong>{cantidad}</strong>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="color-actions">
+          {COLORES.map((color) => {
+            const cantidad = contarPuntosPorColor(
+              puntos,
+              persona.id,
+              tablero,
+              color.id
+            );
+
+            return (
+              <button
+                key={color.id}
+                type="button"
+                onClick={() => manejarClic(color.id)}
+                className={`color-button ${color.id} ${
+                  animandoColor === color.id ? 'is-active' : ''
+                }`}
+              >
+                <Plus size={12} />
+                1
+                {cantidad > 0 && <span className="color-count">{cantidad}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </article>
   );
 }

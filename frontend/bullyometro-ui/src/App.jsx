@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBullyometroData } from './hooks/useBullyometroData';
 import { useAsistenteIA } from './hooks/useAsistenteIA';
 import { Navbar } from './components/Navbar';
@@ -13,8 +13,15 @@ export default function App() {
   const [nombreIntegrante, setNombreIntegrante] = useState('');
   const [apodoIntegrante, setApodoIntegrante] = useState('');
   const [guardandoIntegrante, setGuardandoIntegrante] = useState(false);
+  const [reportandoComoId, setReportandoComoId] = useState('');
   const { integrantes, puntos, sumarPunto, agregarIntegrante, supabaseConfigurado, errorDatos } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
+
+  useEffect(() => {
+    if (!reportandoComoId && integrantes.length > 0) {
+      setReportandoComoId(String(integrantes[0].id));
+    }
+  }, [integrantes, reportandoComoId]);
 
   const cerrarModalIntegrante = () => {
     setModalIntegrante(false);
@@ -42,13 +49,30 @@ export default function App() {
             <span className="incident-badge">⚠️ Días sin incidentes: 0</span>
           </div>
         </div>
-        <button
-          className="companeros-button"
-          type="button"
-          onClick={() => setModalIntegrante(true)}
-        >
-          <span>♧</span> + Compañeros
-        </button>
+        <div className="header-actions">
+          <label className="reporter-select">
+            <span>Reportando a nombre de:</span>
+            <select
+              value={reportandoComoId}
+              onChange={(event) => setReportandoComoId(event.target.value)}
+              disabled={integrantes.length === 0}
+            >
+              {integrantes.length === 0 && <option value="">Sin integrantes</option>}
+              {integrantes.map((integrante) => (
+                <option key={integrante.id} value={integrante.id}>
+                  {integrante.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="companeros-button"
+            type="button"
+            onClick={() => setModalIntegrante(true)}
+          >
+            <span>♧</span> + Compañeros
+          </button>
+        </div>
       </header>
 
       <main className="content">
@@ -72,7 +96,9 @@ export default function App() {
               tablero={pestana}
               integrantes={integrantes}
               puntos={puntos}
-              onSumarPunto={sumarPunto}
+              onSumarPunto={(integranteId, tablero, color) =>
+                sumarPunto(integranteId, tablero, color, reportandoComoId)
+              }
             />
             <JuezPazModal
               veredicto={veredicto}
@@ -116,7 +142,7 @@ export default function App() {
               />
             </label>
             <label>
-              Frase típica o superpoder
+              Apodo o frase corta (opcional)
               <input
                 value={apodoIntegrante}
                 onChange={(event) => setApodoIntegrante(event.target.value)}

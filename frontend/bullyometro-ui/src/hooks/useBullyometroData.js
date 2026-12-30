@@ -41,9 +41,26 @@ export function useBullyometroData() {
     return () => supabase.removeChannel(canal);
   }, []);
 
-  const sumarPunto = async (integranteId, tablero, color) => {
+  const sumarPunto = async (integranteId, tablero, color, reportandoComoId) => {
     if (!supabase) return;
-    await supabase.from('puntos').insert([{ integrante_id: integranteId, tablero, color }]);
+
+    if (tablero === 'bullygnometro') return;
+    if (!reportandoComoId) {
+      setErrorDatos('Selecciona quién está reportando antes de sumar un punto.');
+      return;
+    }
+
+    const registros = [
+      { integrante_id: integranteId, tablero: 'bullyometro', color },
+      { integrante_id: reportandoComoId, tablero: 'bullygnometro', color },
+    ];
+
+    const { error } = await supabase.from('puntos').insert(registros);
+    if (error) {
+      setErrorDatos(`Supabase ${error.code || ''}: ${error.message}`);
+    } else {
+      setErrorDatos('');
+    }
   };
 
   const agregarIntegrante = async (nombre, apodo) => {

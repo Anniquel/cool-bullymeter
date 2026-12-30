@@ -3,12 +3,34 @@ import { COLORES } from '../utils/constantes';
 import { TarjetaIntegrante } from './TarjetaIntegrantes';
 
 export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto }) {
+  let martirId = null;
+
+  if (tablero === 'bullygnometro') {
+    const candidatos = integrantes
+      .map((persona) => {
+        const personaId = String(persona.id);
+        const puntosPersona = puntos.filter(
+          (punto) => String(punto.integrante_id) === personaId && punto.tablero === 'bullygnometro'
+        );
+        const total = puntosPersona.reduce((suma, punto) => {
+          const peso = COLORES.find((color) => color.id === punto.color)?.peso || 0;
+          return suma + peso;
+        }, 0);
+        const rosados = puntosPersona.filter((punto) => punto.color === 'rosado').length;
+        return { id: personaId, total, rosados };
+      })
+      .filter((persona) => persona.total >= 20 || persona.rosados >= 3)
+      .sort((a, b) => b.total - a.total || b.rosados - a.rosados);
+
+    martirId = candidatos.length > 0 ? candidatos[0].id : null;
+  }
+
   return (
     <section className="board">
       <div className="code-card">
         <div className="code-card-title">
           <h2>◇ Código de gravedad oficial</h2>
-          <span>Toca los botones +1 en cada tarjeta para votar</span>
+          <span>{tablero === 'bullyometro' ? 'Toca los botones +1 en cada tarjeta para votar' : 'Panel de solo lectura'}</span>
         </div>
         <div className="legend-grid">
           {COLORES.map((color) => (
@@ -46,6 +68,8 @@ export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto }) {
             tablero={tablero}
             puntos={puntos}
             onSumarPunto={onSumarPunto}
+            soloLectura={tablero === 'bullygnometro'}
+            martirId={martirId}
           />
         ))}
       </div>

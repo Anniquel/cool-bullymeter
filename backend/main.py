@@ -1,6 +1,7 @@
 import os
 import json
 from typing import Literal, List
+from dotenv import load_dotenv
 
 # FastAPI crea la API; Pydantic valida los datos que entran y salen.
 from fastapi import FastAPI
@@ -11,6 +12,8 @@ from pydantic import BaseModel
 from google import genai
 from google.genai import types
 
+load_dotenv()
+
 # La aplicación registra rutas HTTP y genera su documentación automáticamente.
 app = FastAPI(title="Bullyómetro AI API")
 
@@ -18,6 +21,8 @@ app = FastAPI(title="Bullyómetro AI API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -53,7 +58,7 @@ def traducir_tono(datos: SolicitudTraduccion):
     # Las cadenas entre paréntesis se concatenan automáticamente.
     instruccion = (
         "Eres un traductor humorístico de comunicación de oficina. "
-        "Mantén siempre un tono ligero, gracioso y apto para colegas, nunca ofensivo. "
+        "Mantén siempre un tono ligero, gracioso y apto para colegas, nunca ofensivo, pero manteniento un hablado dominicano. "
         "Clasifica la tensión en: verde (aceptable), amarillo (regular), "
         "naranja (molesto) o rosado (peligroso)."
     )
@@ -65,7 +70,7 @@ def traducir_tono(datos: SolicitudTraduccion):
     )
     # Envía el prompt a Gemini y pide una respuesta JSON con la forma indicada.
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=instruccion,
@@ -83,10 +88,10 @@ def analizar_drama(datos: SolicitudDrama):
     prompt = (
         f"Aquí están los puntajes de la oficina esta semana: {datos.model_dump_json()}. "
         "Actúa como un juez de paz dramático pero chistoso. Da un veredicto de 3 líneas "
-        "nombrando al 'Peligro Público' y al 'Mártir de la Oficina', y sugiere una tregua."
+        "nombrando al 'Peligro Público' y al 'Mártir de la Oficina', y sugiere una tregua. Manten un tono dominicano pero no forzado y puedes darle un tique de humor negro."
     )
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     ) 
     return {"veredicto": response.text}
