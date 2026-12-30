@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dicebear/adventurer": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",

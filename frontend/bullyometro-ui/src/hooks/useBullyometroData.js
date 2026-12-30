@@ -63,12 +63,16 @@ export function useBullyometroData() {
     }
   };
 
-  const agregarIntegrante = async (nombre, apodo) => {
+  const agregarIntegrante = async (nombre, apodo, avatarInfo = {}) => {
     if (!supabase) return false;
 
     const { data, error } = await supabase
       .from('integrantes')
-      .insert([{ nombre: nombre.trim(), apodo: apodo.trim() || null }])
+      .insert([{
+        nombre: nombre.trim(),
+        apodo: apodo.trim() || null,
+        avatar_info: avatarInfo,
+      }])
       .select()
       .single();
 
@@ -77,5 +81,42 @@ export function useBullyometroData() {
     return true;
   };
 
-  return { integrantes, puntos, sumarPunto, agregarIntegrante, supabaseConfigurado, errorDatos };
+  const actualizarIntegrante = async (id, nombre, apodo, avatarInfo) => {
+    if (!supabase) return false;
+
+    const { data, error } = await supabase
+      .from('integrantes')
+      .update({
+        nombre: nombre.trim(),
+        apodo: apodo.trim() || null,
+        avatar_info: avatarInfo,
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      setErrorDatos(`Supabase ${error.code || ''}: ${error.message}`);
+      return false;
+    }
+
+    if (data) {
+      setIntegrantes((prev) =>
+        prev
+          .map((integrante) => String(integrante.id) === String(id) ? data : integrante)
+          .sort((a, b) => a.nombre.localeCompare(b.nombre))
+      );
+    }
+    return true;
+  };
+
+  return {
+    integrantes,
+    puntos,
+    sumarPunto,
+    agregarIntegrante,
+    actualizarIntegrante,
+    supabaseConfigurado,
+    errorDatos,
+  };
 }

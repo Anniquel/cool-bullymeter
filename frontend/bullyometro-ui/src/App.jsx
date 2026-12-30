@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar';
 import { TableroPuntos } from './components/TableroPuntos';
 import { JuezPazModal } from './components/JuezPazModal';
 import { TraductorTono } from './components/TraductorTono';
+import { AdventurerEditor } from './components/AdventurerEditor';
 import { Shield } from 'lucide-react';
 
 export default function App() {
@@ -14,7 +15,20 @@ export default function App() {
   const [apodoIntegrante, setApodoIntegrante] = useState('');
   const [guardandoIntegrante, setGuardandoIntegrante] = useState(false);
   const [reportandoComoId, setReportandoComoId] = useState('');
-  const { integrantes, puntos, sumarPunto, agregarIntegrante, supabaseConfigurado, errorDatos } = useBullyometroData();
+  const [integranteEditandoId, setIntegranteEditandoId] = useState(null);
+  const [avatarConfig, setAvatarConfig] = useState({
+    seed: 'Bullymetro',
+    backgroundColor: ['b6e3f4'],
+  });
+  const {
+    integrantes,
+    puntos,
+    sumarPunto,
+    agregarIntegrante,
+    actualizarIntegrante,
+    supabaseConfigurado,
+    errorDatos,
+  } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
 
   useEffect(() => {
@@ -27,6 +41,28 @@ export default function App() {
     setModalIntegrante(false);
     setNombreIntegrante('');
     setApodoIntegrante('');
+    setIntegranteEditandoId(null);
+    setAvatarConfig({ seed: 'Bullymetro', backgroundColor: ['b6e3f4'] });
+  };
+
+  const abrirNuevoIntegrante = () => {
+    setIntegranteEditandoId(null);
+    setNombreIntegrante('');
+    setApodoIntegrante('');
+    setAvatarConfig({ seed: 'Bullymetro', backgroundColor: ['b6e3f4'] });
+    setModalIntegrante(true);
+  };
+
+  const abrirEdicionIntegrante = (integrante) => {
+    setIntegranteEditandoId(integrante.id);
+    setNombreIntegrante(integrante.nombre || '');
+    setApodoIntegrante(integrante.apodo || '');
+    setAvatarConfig(
+      integrante.avatar_info && typeof integrante.avatar_info === 'object'
+        ? integrante.avatar_info
+        : { seed: integrante.nombre || 'Bullymetro', backgroundColor: ['b6e3f4'] }
+    );
+    setModalIntegrante(true);
   };
 
   const guardarIntegrante = async (event) => {
@@ -34,7 +70,14 @@ export default function App() {
     if (!nombreIntegrante.trim()) return;
 
     setGuardandoIntegrante(true);
-    const guardado = await agregarIntegrante(nombreIntegrante, apodoIntegrante);
+    const guardado = integranteEditandoId
+      ? await actualizarIntegrante(
+          integranteEditandoId,
+          nombreIntegrante,
+          apodoIntegrante,
+          avatarConfig
+        )
+      : await agregarIntegrante(nombreIntegrante, apodoIntegrante, avatarConfig);
     setGuardandoIntegrante(false);
     if (guardado) cerrarModalIntegrante();
   };
@@ -68,7 +111,7 @@ export default function App() {
           <button
             className="companeros-button"
             type="button"
-            onClick={() => setModalIntegrante(true)}
+            onClick={abrirNuevoIntegrante}
           >
             <span>♧</span> + Compañeros
           </button>
@@ -99,6 +142,7 @@ export default function App() {
               onSumarPunto={(integranteId, tablero, color) =>
                 sumarPunto(integranteId, tablero, color, reportandoComoId)
               }
+              onEditarIntegrante={abrirEdicionIntegrante}
             />
             <JuezPazModal
               veredicto={veredicto}
@@ -130,7 +174,10 @@ export default function App() {
             >
               ×
             </button>
-            <h2><span>♧</span> Nuevo Integrante al Tablero</h2>
+            <h2>
+              <span>♧</span>{' '}
+              {integranteEditandoId ? 'Editar Integrante' : 'Nuevo Integrante al Tablero'}
+            </h2>
             <label>
               Nombre y apodo / área *
               <input
@@ -149,6 +196,13 @@ export default function App() {
                 placeholder='"Eso no estaba en el correo"'
               />
             </label>
+            <div className="avatar-section">
+              <div className="avatar-section-title">Avatar Adventurer</div>
+              <AdventurerEditor
+                initialConfig={avatarConfig}
+                onConfigChange={setAvatarConfig}
+              />
+            </div>
             <div className="modal-actions">
               <button type="button" onClick={cerrarModalIntegrante}>Cancelar</button>
               <button type="submit" disabled={guardandoIntegrante}>
