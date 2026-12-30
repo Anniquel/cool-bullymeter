@@ -32,6 +32,8 @@ export default function App() {
     estadoBloqueo,
     confirmacionLimite,
     responderConfirmacionLimite,
+    mensajeBloqueo,
+    cerrarMensajeBloqueo,
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
   const [mensajeReporte, setMensajeReporte] = useState('');
@@ -126,6 +128,19 @@ export default function App() {
               </button>
               <button type="button" onClick={() => responderConfirmacionLimite(true)}>
                 Sí, continuar
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {mensajeBloqueo && (
+        <div className="modal-backdrop limit-backdrop">
+          <section className="limit-modal" role="dialog" aria-modal="true">
+            <h2>¡Ya está bueno!</h2>
+            <p>A dar querella a otro lado por un tiempo.</p>
+            <div className="limit-actions">
+              <button type="button" onClick={cerrarMensajeBloqueo}>
+                Entendido
               </button>
             </div>
           </section>

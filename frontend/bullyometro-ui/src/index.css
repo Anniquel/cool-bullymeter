@@ -236,6 +236,12 @@ button {
   box-shadow: 3px 3px 0 #17162b;
 }
 
+.limit-actions button:only-child {
+  grid-column: 1 / -1;
+  background: #ffc928;
+  box-shadow: 3px 3px 0 #17162b;
+}
+
 .recent-reports {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

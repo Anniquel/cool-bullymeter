@@ -20,6 +20,7 @@ export function useBullyometroData() {
     }
   });
   const [confirmacionLimite, setConfirmacionLimite] = useState(null);
+  const [mensajeBloqueo, setMensajeBloqueo] = useState('');
   const resolverConfirmacion = useRef(null);
 
   const guardarHistorial = (historial) => {
@@ -102,7 +103,7 @@ export function useBullyometroData() {
     }
     const bloqueoActual = bloqueosGuardados[reportandoComoId];
     if (bloqueoActual && bloqueoActual > ahora) {
-      setErrorDatos('Ya está bueno, a dar querella a otro lado por un tiempo.');
+      setMensajeBloqueo('Ya está bueno, a dar querella a otro lado por un tiempo.');
       return false;
     }
 
@@ -125,7 +126,7 @@ export function useBullyometroData() {
         ...bloqueosGuardados,
         [reportandoComoId]: nuevoBloqueo,
       });
-      setErrorDatos('Ya está bueno, a dar querella a otro lado por un tiempo.');
+      setMensajeBloqueo('Ya está bueno, a dar querella a otro lado por un tiempo.');
       return false;
     }
 
@@ -242,5 +243,7 @@ export function useBullyometroData() {
     estadoBloqueo,
     confirmacionLimite,
     responderConfirmacionLimite,
+    mensajeBloqueo,
+    cerrarMensajeBloqueo: () => setMensajeBloqueo(''),
   };
 }
