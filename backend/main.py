@@ -17,11 +17,17 @@ load_dotenv()
 # La aplicación registra rutas HTTP y genera su documentación automáticamente.
 app = FastAPI(title="Bullyómetro AI API")
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 # CORS controla qué páginas web pueden llamar a esta API desde el navegador.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?|https://([a-zA-Z0-9-]+\.)*netlify\.app",
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,6 +57,10 @@ class ResumenPersona(BaseModel):
 class SolicitudDrama(BaseModel):
     # Cada elemento de la lista debe cumplir el modelo ResumenPersona.
     participantes: List[ResumenPersona]
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 # El decorador conecta esta función con las solicitudes POST a esta ruta.
 @app.post("/traducir-tono", response_model=RespuestaTraduccion)
