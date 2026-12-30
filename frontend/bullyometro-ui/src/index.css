@@ -155,6 +155,87 @@ button {
   font-weight: 700;
 }
 
+.report-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 80;
+  width: min(520px, calc(100% - 24px));
+  transform: translateX(-50%);
+  padding: 12px 14px;
+  color: #17162b;
+  background: #fff4ca;
+  border: 2.5px solid #17162b;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 #17162b;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  animation: toastIn .18s ease-out;
+}
+
+.report-toast span {
+  display: block;
+  margin-bottom: 2px;
+  color: #9e4c00;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.limit-backdrop {
+  z-index: 90;
+}
+
+.limit-modal {
+  width: min(420px, calc(100% - 24px));
+  padding: 22px;
+  color: #17162b;
+  background: #fff;
+  border: 3px solid #17162b;
+  border-radius: 14px;
+  box-shadow: 7px 7px 0 #17162b;
+  text-align: center;
+}
+
+.limit-modal h2 {
+  margin: 0 0 8px;
+  color: #17162b;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+.limit-modal p {
+  margin: 0 0 18px;
+  color: #77758a;
+  font-size: 14px;
+}
+
+.limit-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.limit-actions button {
+  min-height: 44px;
+  border: 2.5px solid #17162b;
+  border-radius: 8px;
+  background: #fff;
+  color: #17162b;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.limit-actions button:last-child {
+  background: #ffc928;
+  box-shadow: 3px 3px 0 #17162b;
+}
+
 .recent-reports {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1146,10 +1227,10 @@ button {
   }
 
   .action-button {
-    min-width: 150px;
-    min-height: 48px;
-    height: 48px;
-    padding: 0 10px;
+    min-width: 130px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
   }
 
   .action-button b {

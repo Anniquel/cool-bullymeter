@@ -30,9 +30,22 @@ export default function App() {
     errorDatos,
     historialReportes,
     estadoBloqueo,
+    confirmacionLimite,
+    responderConfirmacionLimite,
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
+  const [mensajeReporte, setMensajeReporte] = useState('');
 
+  useEffect(() => {
+    setReportandoComoId('');
+  }, []);
+
+  useEffect(() => {
+    if (!errorDatos) return;
+    setMensajeReporte(errorDatos);
+    const timeout = window.setTimeout(() => setMensajeReporte(''), 7000);
+    return () => window.clearTimeout(timeout);
+  }, [errorDatos]);
 
   const cerrarModalIntegrante = () => {
     setModalIntegrante(false);
@@ -96,6 +109,28 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {mensajeReporte && (
+        <div className="report-toast" role="alert">
+          <span>¡Atención!</span>
+          {mensajeReporte}
+        </div>
+      )}
+      {confirmacionLimite && (
+        <div className="modal-backdrop limit-backdrop">
+          <section className="limit-modal" role="dialog" aria-modal="true">
+            <h2>{confirmacionLimite.titulo}</h2>
+            <p>{confirmacionLimite.mensaje}</p>
+            <div className="limit-actions">
+              <button type="button" onClick={() => responderConfirmacionLimite(false)}>
+                No, detener
+              </button>
+              <button type="button" onClick={() => responderConfirmacionLimite(true)}>
+                Sí, continuar
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       <header className="top-bar">
         <div className="brand">
           <span className="brand-icon"><Shield size={20} /></span>

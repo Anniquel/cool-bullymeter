@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase, supabaseConfigurado } from '../lib/supabaseClient';
 
 export function useBullyometroData() {
@@ -19,6 +19,8 @@ export function useBullyometroData() {
       return {};
     }
   });
+  const [confirmacionLimite, setConfirmacionLimite] = useState(null);
+  const resolverConfirmacion = useRef(null);
 
   const guardarHistorial = (historial) => {
     setHistorialReportes(historial);
@@ -28,6 +30,23 @@ export function useBullyometroData() {
   const guardarBloqueos = (bloqueos) => {
     setEstadoBloqueo(bloqueos);
     localStorage.setItem('bullyometro_bloqueos', JSON.stringify(bloqueos));
+  };
+
+  const pedirConfirmacionLimite = () =>
+    new Promise((resolve) => {
+      resolverConfirmacion.current = resolve;
+      setConfirmacionLimite({
+        titulo: 'Ay pero este si llora',
+        mensaje: '¿Quieres seguir reportando?',
+      });
+    });
+
+  const responderConfirmacionLimite = (continuar) => {
+    setConfirmacionLimite(null);
+    if (resolverConfirmacion.current) {
+      resolverConfirmacion.current(continuar);
+      resolverConfirmacion.current = null;
+    }
   };
 
   useEffect(() => {
@@ -83,8 +102,7 @@ export function useBullyometroData() {
     }
     const bloqueoActual = bloqueosGuardados[reportandoComoId];
     if (bloqueoActual && bloqueoActual > ahora) {
-      const segundos = Math.ceil((bloqueoActual - ahora) / 1000);
-      setErrorDatos(`Espera ${segundos} segundos antes de hacer nuevos reportes.`);
+      setErrorDatos('Ya está bueno, a dar querella a otro lado por un tiempo.');
       return false;
     }
 
@@ -111,12 +129,29 @@ export function useBullyometroData() {
       return false;
     }
 
-    if (
-      reportesRecientes.length >= 5 &&
-      !window.confirm('Ay pero este si llora... ¿Quieres seguir?')
-    ) {
-      setErrorDatos('Reporte cancelado.');
-      return false;
+    if (reportesRecientes.length >= 5) {
+      let confirmados = {};
+      try {
+        confirmados = JSON.parse(
+          localStorage.getItem('bullyometro_confirmados_limite') || '{}'
+        );
+      } catch {
+        confirmados = {};
+      }
+
+      const confirmacionExpira = confirmados[reportandoComoId] || 0;
+      if (confirmacionExpira < ahora) {
+        const continuar = await pedirConfirmacionLimite();
+        if (!continuar) {
+          setErrorDatos('Reporte cancelado.');
+          return false;
+        }
+        confirmados[reportandoComoId] = ahora + (10 * 60 * 1000);
+        localStorage.setItem(
+          'bullyometro_confirmados_limite',
+          JSON.stringify(confirmados)
+        );
+      }
     }
 
     const registros = [
@@ -205,5 +240,7 @@ export function useBullyometroData() {
     errorDatos,
     historialReportes,
     estadoBloqueo,
+    confirmacionLimite,
+    responderConfirmacionLimite,
   };
 }
