@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { createAvatar } from '@dicebear/core';
+import * as adventurer from '@dicebear/adventurer';
 import { COLORES } from '../utils/constantes';
 import { contarPuntosPorColor } from '../utils/calculos';
 
@@ -10,13 +12,14 @@ export function TarjetaIntegrante({
   onSumarPunto,
   soloLectura = false,
   martirId = null,
+  onEditarIntegrante,
 }) {
   const [animandoColor, setAnimandoColor] = useState(null);
 
   const manejarClic = (colorId) => {
     if (soloLectura) return;
     setAnimandoColor(colorId);
-    setTimeout(() => setAnimandoColor(null), 350);
+    setTimeout(() => setAnimandoColor(null), 650);
     onSumarPunto(persona.id, tablero, colorId);
   };
 
@@ -34,6 +37,13 @@ export function TarjetaIntegrante({
     .map((parte) => parte[0])
     .join('')
     .toUpperCase();
+
+  const avatarDataUri = useMemo(() => {
+    const config = persona.avatar_info && typeof persona.avatar_info === 'object'
+      ? persona.avatar_info
+      : { seed: persona.nombre || 'Bullymetro', backgroundColor: ['b6e3f4'] };
+    return createAvatar(adventurer, config).toDataUri();
+  }, [persona.avatar_info, persona.nombre]);
 
   const puntosColor = Object.fromEntries(
     COLORES.map((color) => [
@@ -80,7 +90,15 @@ export function TarjetaIntegrante({
     <article className={`member-card ${soloLectura ? 'readonly-card' : ''}`}>
       <div className="member-head">
         <div className="member-info">
-          <span className="avatar">{iniciales}</span>
+          <button
+            type="button"
+            className="avatar"
+            onClick={() => onEditarIntegrante?.(persona)}
+            aria-label={`Editar avatar de ${persona.nombre}`}
+            title="Editar integrante y avatar"
+          >
+            <img src={avatarDataUri} alt={`Avatar de ${persona.nombre}`} />
+          </button>
           <div>
             <h3>{persona.nombre}</h3>
             {persona.apodo && <span className="member-nickname">{persona.apodo}</span>}
@@ -166,6 +184,9 @@ export function TarjetaIntegrante({
               >
                 <Plus size={12} />
                 1
+                {animandoColor === color.id && (
+                  <span className="point-feedback" aria-hidden="true">+1</span>
+                )}
                 {cantidad > 0 && <span className="color-count">{cantidad}</span>}
               </button>
             );

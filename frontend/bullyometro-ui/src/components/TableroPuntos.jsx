@@ -2,7 +2,7 @@ import React from 'react';
 import { COLORES } from '../utils/constantes';
 import { TarjetaIntegrante } from './TarjetaIntegrantes';
 
-export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto }) {
+export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto, onEditarIntegrante }) {
   let martirId = null;
 
   if (tablero === 'bullygnometro') {
@@ -70,6 +70,7 @@ export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto }) {
             onSumarPunto={onSumarPunto}
             soloLectura={tablero === 'bullygnometro'}
             martirId={martirId}
+            onEditarIntegrante={onEditarIntegrante}
           />
         ))}
       </div>
