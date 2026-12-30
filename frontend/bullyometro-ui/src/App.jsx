@@ -1,122 +1,137 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useState } from 'react';
+import { useBullyometroData } from './hooks/useBullyometroData';
+import { useAsistenteIA } from './hooks/useAsistenteIA';
+import { Navbar } from './components/Navbar';
+import { TableroPuntos } from './components/TableroPuntos';
+import { JuezPazModal } from './components/JuezPazModal';
+import { TraductorTono } from './components/TraductorTono';
+import { Shield } from 'lucide-react';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [pestana, setPestana] = useState('bullyometro');
+  const [modalIntegrante, setModalIntegrante] = useState(false);
+  const [nombreIntegrante, setNombreIntegrante] = useState('');
+  const [apodoIntegrante, setApodoIntegrante] = useState('');
+  const [guardandoIntegrante, setGuardandoIntegrante] = useState(false);
+  const { integrantes, puntos, sumarPunto, agregarIntegrante, supabaseConfigurado, errorDatos } = useBullyometroData();
+  const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
+
+  const cerrarModalIntegrante = () => {
+    setModalIntegrante(false);
+    setNombreIntegrante('');
+    setApodoIntegrante('');
+  };
+
+  const guardarIntegrante = async (event) => {
+    event.preventDefault();
+    if (!nombreIntegrante.trim()) return;
+
+    setGuardandoIntegrante(true);
+    const guardado = await agregarIntegrante(nombreIntegrante, apodoIntegrante);
+    setGuardandoIntegrante(false);
+    if (guardado) cerrarModalIntegrante();
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+    <div className="app-shell">
+      <header className="top-bar">
+        <div className="brand">
+          <span className="brand-icon"><Shield size={20} /></span>
+          <div>
+            <strong>Observatorio de Convivencia</strong>
+            <span className="incident-badge">⚠️ Días sin incidentes: 0</span>
+          </div>
         </div>
         <button
+          className="companeros-button"
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          onClick={() => setModalIntegrante(true)}
         >
-          Count is {count}
+          <span>♧</span> + Compañeros
         </button>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
+      <main className="content">
+        {!supabaseConfigurado && (
+          <div className="config-warning">
+            Falta configurar Supabase. Crea un archivo <code>.env</code> con
+            <code> VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>, y reinicia Vite.
+          </div>
+        )}
+        {errorDatos && (
+          <div className="config-warning">
+            Error cargando Supabase: {errorDatos}. Revisa las políticas RLS y permisos de lectura.
+          </div>
+        )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <Navbar pestana={pestana} onCambiarPestana={setPestana} />
+
+        {pestana !== 'traductor' ? (
+          <>
+            <TableroPuntos
+              tablero={pestana}
+              integrantes={integrantes}
+              puntos={puntos}
+              onSumarPunto={sumarPunto}
+            />
+            <JuezPazModal
+              veredicto={veredicto}
+              cargando={cargandoJuez}
+              onPedirVeredicto={() => pedirVeredicto(integrantes, puntos)}
+            />
+          </>
+        ) : (
+          <TraductorTono
+            resultado={traduccion}
+            cargando={cargandoTono}
+            onTraducir={traducirTono}
+          />
+        )}
+      </main>
+
+      {modalIntegrante && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={cerrarModalIntegrante}>
+          <form
+            className="member-modal"
+            onSubmit={guardarIntegrante}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={cerrarModalIntegrante}
+              aria-label="Cerrar"
+            >
+              ×
+            </button>
+            <h2><span>♧</span> Nuevo Integrante al Tablero</h2>
+            <label>
+              Nombre y apodo / área *
+              <input
+                value={nombreIntegrante}
+                onChange={(event) => setNombreIntegrante(event.target.value)}
+                placeholder="Andrea (Contabilidad)"
+                autoFocus
+                required
+              />
+            </label>
+            <label>
+              Frase típica o superpoder
+              <input
+                value={apodoIntegrante}
+                onChange={(event) => setApodoIntegrante(event.target.value)}
+                placeholder='"Eso no estaba en el correo"'
+              />
+            </label>
+            <div className="modal-actions">
+              <button type="button" onClick={cerrarModalIntegrante}>Cancelar</button>
+              <button type="submit" disabled={guardandoIntegrante}>
+                {guardandoIntegrante ? 'Guardando...' : 'Colgar en el Tablero'}
+              </button>
+            </div>
+          </form>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      )}
+    </div>
+  );
 }
-
-export default App
