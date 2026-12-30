@@ -93,6 +93,10 @@ export function useBullyometroData() {
       setErrorDatos('Buen ñame, indique a nombre de quien esta reportando');
       return false;
     }
+    if (String(integranteId) === String(reportandoComoId)) {
+      setMensajeBloqueo('TE VAS A REPORTAR A TI MISMO BUEN ÑAME?');
+      return false;
+    }
 
     const ahora = Date.now();
     let bloqueosGuardados = estadoBloqueo;

@@ -13,11 +13,17 @@ export function TarjetaIntegrante({
   soloLectura = false,
   martirId = null,
   onEditarIntegrante,
+  deshabilitadoPorSeleccionPropia = false,
+  onIntentarReportePropio,
 }) {
   const [animandoColor, setAnimandoColor] = useState(null);
 
   const manejarClic = (colorId) => {
     if (soloLectura) return;
+    if (deshabilitadoPorSeleccionPropia) {
+      onIntentarReportePropio?.();
+      return;
+    }
     const reportado = onSumarPunto(persona.id, tablero, colorId);
     if (reportado && typeof reportado.then === 'function') {
       reportado.then((exito) => {
@@ -27,9 +33,6 @@ export function TarjetaIntegrante({
       });
       return;
     }
-    setAnimandoColor(colorId);
-    setTimeout(() => setAnimandoColor(null), 650);
-    onSumarPunto(persona.id, tablero, colorId);
   };
 
   const puntosPersona = puntos.filter(
@@ -189,7 +192,7 @@ export function TarjetaIntegrante({
                 onClick={() => manejarClic(color.id)}
                 className={`color-button ${color.id} ${
                   animandoColor === color.id ? 'is-active' : ''
-                }`}
+                } ${deshabilitadoPorSeleccionPropia ? 'self-disabled' : ''}`}
               >
                 <Plus size={12} />
                 1

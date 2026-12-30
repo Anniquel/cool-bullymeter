@@ -2,7 +2,15 @@ import React from 'react';
 import { COLORES } from '../utils/constantes';
 import { TarjetaIntegrante } from './TarjetaIntegrantes';
 
-export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto, onEditarIntegrante }) {
+export function TableroPuntos({
+  tablero,
+  integrantes,
+  puntos,
+  onSumarPunto,
+  onEditarIntegrante,
+  reportandoComoId,
+  onIntentarReportePropio,
+}) {
   let martirId = null;
 
   if (tablero === 'bullygnometro') {
@@ -43,7 +51,7 @@ export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto, onEd
                   amarillo: '"Ya me está picando"',
                   naranja: '"Esto va a escalar"',
                   rosado: '"Llamen a Recursos Humanos"',
-                }[color.id]}</small>
+                }[color.id]} · Vale {color.peso} {color.peso === 1 ? 'punto' : 'puntos'}</small>
               </div>
             </div>
           ))}
@@ -71,6 +79,11 @@ export function TableroPuntos({ tablero, integrantes, puntos, onSumarPunto, onEd
             soloLectura={tablero === 'bullygnometro'}
             martirId={martirId}
             onEditarIntegrante={onEditarIntegrante}
+            deshabilitadoPorSeleccionPropia={
+              tablero === 'bullyometro' &&
+              String(persona.id) === String(reportandoComoId)
+            }
+            onIntentarReportePropio={onIntentarReportePropio}
           />
         ))}
       </div>

@@ -37,6 +37,7 @@ export default function App() {
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
   const [mensajeReporte, setMensajeReporte] = useState('');
+  const [mensajeReportePropio, setMensajeReportePropio] = useState('');
 
   useEffect(() => {
     setReportandoComoId('');
@@ -136,10 +137,28 @@ export default function App() {
       {mensajeBloqueo && (
         <div className="modal-backdrop limit-backdrop">
           <section className="limit-modal" role="dialog" aria-modal="true">
-            <h2>¡Ya está bueno!</h2>
-            <p>A dar querella a otro lado por un tiempo.</p>
+            <h2>
+              {mensajeBloqueo.includes('TI MISMO')
+                ? 'TE VAS A REPORTAR A TI MISMO BUEN ÑAME?'
+                : '¡Ya está bueno!'}
+            </h2>
+            {!mensajeBloqueo.includes('TI MISMO') && (
+              <p>A dar querella a otro lado por un tiempo.</p>
+            )}
             <div className="limit-actions">
               <button type="button" onClick={cerrarMensajeBloqueo}>
+                Entendido
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {mensajeReportePropio && (
+        <div className="modal-backdrop limit-backdrop">
+          <section className="limit-modal" role="dialog" aria-modal="true">
+            <h2>TE VAS A REPORTAR A TI MISMO BUEN ÑAME?</h2>
+            <div className="limit-actions">
+              <button type="button" onClick={() => setMensajeReportePropio('')}>
                 Entendido
               </button>
             </div>
@@ -215,6 +234,12 @@ export default function App() {
               puntos={puntos}
               onSumarPunto={(integranteId, tablero, color) =>
                 sumarPunto(integranteId, tablero, color, reportandoComoId)
+              }
+              reportandoComoId={reportandoComoId}
+              onIntentarReportePropio={() =>
+                setMensajeReportePropio(
+                  'TE VAS A REPORTAR A TI MISMO BUEN ÑAME?'
+                )
               }
               onEditarIntegrante={abrirEdicionIntegrante}
             />

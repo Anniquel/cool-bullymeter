@@ -634,6 +634,13 @@ button {
   animation: pointPulse .65s ease-out;
   filter: brightness(1.12);
 }
+
+.color-button.self-disabled {
+  opacity: .38;
+  filter: grayscale(.7);
+  cursor: not-allowed;
+  box-shadow: 1px 2px 0 #77758a;
+}
 .color-button.verde { background: #39bea2; }
 .color-button.amarillo { background: #ffc928; }
 .color-button.naranja { background: #fb8d3c; }
