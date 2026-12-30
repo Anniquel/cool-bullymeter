@@ -33,11 +33,6 @@ export default function App() {
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
 
-  useEffect(() => {
-    if (!reportandoComoId && integrantes.length > 0) {
-      setReportandoComoId(String(integrantes[0].id));
-    }
-  }, [integrantes, reportandoComoId]);
 
   const cerrarModalIntegrante = () => {
     setModalIntegrante(false);
@@ -117,7 +112,7 @@ export default function App() {
               onChange={(event) => setReportandoComoId(event.target.value)}
               disabled={integrantes.length === 0}
             >
-              {integrantes.length === 0 && <option value="">Sin integrantes</option>}
+              <option value="">Seleccionar integrante</option>
               {integrantes.map((integrante) => (
                 <option key={integrante.id} value={integrante.id}>
                   {integrante.nombre}

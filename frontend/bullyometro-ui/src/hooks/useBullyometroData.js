@@ -70,7 +70,7 @@ export function useBullyometroData() {
 
     if (tablero === 'bullygnometro') return false;
     if (!reportandoComoId) {
-      setErrorDatos('Selecciona quién está reportando antes de sumar un punto.');
+      setErrorDatos('Buen ñame, indique a nombre de quien esta reportando');
       return false;
     }
 
@@ -107,7 +107,15 @@ export function useBullyometroData() {
         ...bloqueosGuardados,
         [reportandoComoId]: nuevoBloqueo,
       });
-      setErrorDatos('Límite alcanzado: espera 5 minutos antes de nuevos reportes.');
+      setErrorDatos('Ya está bueno, a dar querella a otro lado por un tiempo.');
+      return false;
+    }
+
+    if (
+      reportesRecientes.length >= 5 &&
+      !window.confirm('Ay pero este si llora... ¿Quieres seguir?')
+    ) {
+      setErrorDatos('Reporte cancelado.');
       return false;
     }
 
