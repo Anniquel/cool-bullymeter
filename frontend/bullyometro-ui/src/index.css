@@ -1126,10 +1126,16 @@ button {
 
   .header-actions {
     width: 100%;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 8px;
     margin-top: 8px;
+  }
+
+  .header-actions .companeros-button {
+    height: 38px;
+    margin-bottom: 0;
+    white-space: nowrap;
   }
 
   .reporter-select {
@@ -1144,8 +1150,9 @@ button {
   }
 
   .reporter-select select {
-    min-width: 150px;
-    max-width: 150px;
+    width: min(150px, calc(100vw - 190px));
+    min-width: 120px;
+    height: 38px;
   }
 
   .content {
@@ -1186,16 +1193,28 @@ button {
   }
 
   .avatar-editor {
-    grid-template-columns: 110px 1fr;
+    grid-template-columns: 1fr;
+  }
+
+  .avatar-preview {
+    position: static;
   }
 
   .avatar-preview img {
-    width: 110px;
-    height: 110px;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto;
+  }
+
+  .avatar-random {
+    max-width: 140px;
   }
 
   .avatar-controls {
-    max-height: 260px;
+    width: 100%;
+    max-height: none;
+    overflow-y: visible;
+    grid-template-columns: 1fr;
   }
 
   .avatar-option-group {
