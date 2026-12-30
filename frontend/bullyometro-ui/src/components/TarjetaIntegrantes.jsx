@@ -15,11 +15,19 @@ export function TarjetaIntegrante({
   onEditarIntegrante,
   deshabilitadoPorSeleccionPropia = false,
   onIntentarReportePropio,
+  reportandoComoId,
 }) {
   const [animandoColor, setAnimandoColor] = useState(null);
 
   const manejarClic = (colorId) => {
     if (soloLectura) return;
+    if (
+      reportandoComoId &&
+      String(persona.id) === String(reportandoComoId)
+    ) {
+      onIntentarReportePropio?.();
+      return;
+    }
     if (deshabilitadoPorSeleccionPropia) {
       onIntentarReportePropio?.();
       return;

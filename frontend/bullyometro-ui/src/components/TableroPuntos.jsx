@@ -10,6 +10,7 @@ export function TableroPuntos({
   onEditarIntegrante,
   reportandoComoId,
   onIntentarReportePropio,
+  personasAutoDeshabilitadas = [],
 }) {
   let martirId = null;
 
@@ -79,9 +80,11 @@ export function TableroPuntos({
             soloLectura={tablero === 'bullygnometro'}
             martirId={martirId}
             onEditarIntegrante={onEditarIntegrante}
+            reportandoComoId={reportandoComoId}
             deshabilitadoPorSeleccionPropia={
               tablero === 'bullyometro' &&
-              String(persona.id) === String(reportandoComoId)
+              String(persona.id) === String(reportandoComoId) &&
+              personasAutoDeshabilitadas.includes(String(reportandoComoId))
             }
             onIntentarReportePropio={onIntentarReportePropio}
           />

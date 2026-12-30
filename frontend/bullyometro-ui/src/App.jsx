@@ -38,6 +38,15 @@ export default function App() {
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
   const [mensajeReporte, setMensajeReporte] = useState('');
   const [mensajeReportePropio, setMensajeReportePropio] = useState('');
+  const [personasAutoDeshabilitadas, setPersonasAutoDeshabilitadas] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem('bullyometro_personas_auto_deshabilitadas') || '[]'
+      );
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     setReportandoComoId('');
@@ -236,11 +245,24 @@ export default function App() {
                 sumarPunto(integranteId, tablero, color, reportandoComoId)
               }
               reportandoComoId={reportandoComoId}
-              onIntentarReportePropio={() =>
+              personasAutoDeshabilitadas={personasAutoDeshabilitadas}
+              onIntentarReportePropio={() => {
                 setMensajeReportePropio(
                   'TE VAS A REPORTAR A TI MISMO BUEN ÑAME?'
-                )
-              }
+                );
+                if (reportandoComoId) {
+                  setPersonasAutoDeshabilitadas((prev) => {
+                    const siguiente = prev.includes(reportandoComoId)
+                      ? prev
+                      : [...prev, reportandoComoId];
+                    localStorage.setItem(
+                      'bullyometro_personas_auto_deshabilitadas',
+                      JSON.stringify(siguiente)
+                    );
+                    return siguiente;
+                  });
+                }
+              }}
               onEditarIntegrante={abrirEdicionIntegrante}
             />
             <JuezPazModal
