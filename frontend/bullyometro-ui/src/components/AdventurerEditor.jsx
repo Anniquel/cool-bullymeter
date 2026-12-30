@@ -51,10 +51,30 @@ export function AdventurerEditor({ initialConfig = {}, onConfigChange }) {
   };
 
   const updateOption = (key, value, isArray) => {
-    updateConfig({
+    const nextConfig = {
       ...config,
       [key]: isArray ? (value ? [value] : []) : value,
-    });
+    };
+
+    if (value && ['glasses', 'earrings', 'features', 'hair'].includes(key)) {
+      const probabilityKey = `${key}Probability`;
+      if (
+        Object.prototype.hasOwnProperty.call(properties, probabilityKey)
+      ) {
+        nextConfig[probabilityKey] = 100;
+      }
+    }
+
+    if (!value && ['glasses', 'earrings', 'features', 'hair'].includes(key)) {
+      const probabilityKey = `${key}Probability`;
+      if (
+        Object.prototype.hasOwnProperty.call(properties, probabilityKey)
+      ) {
+        nextConfig[probabilityKey] = 0;
+      }
+    }
+
+    updateConfig(nextConfig);
   };
 
   const randomize = () => {
