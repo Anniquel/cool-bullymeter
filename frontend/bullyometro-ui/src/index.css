@@ -1085,6 +1085,14 @@ button {
 }
 
 @media (max-width: 700px) {
+  .bottom-actions {
+    bottom: 52px;
+  }
+
+  .content {
+    padding-bottom: 130px;
+  }
+
   .modal-backdrop {
     padding: 16px;
   }
