@@ -5,6 +5,30 @@ export function useBullyometroData() {
   const [integrantes, setIntegrantes] = useState([]);
   const [puntos, setPuntos] = useState([]);
   const [errorDatos, setErrorDatos] = useState('');
+  const [historialReportes, setHistorialReportes] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bullyometro_historial') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [estadoBloqueo, setEstadoBloqueo] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bullyometro_bloqueos') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  const guardarHistorial = (historial) => {
+    setHistorialReportes(historial);
+    localStorage.setItem('bullyometro_historial', JSON.stringify(historial));
+  };
+
+  const guardarBloqueos = (bloqueos) => {
+    setEstadoBloqueo(bloqueos);
+    localStorage.setItem('bullyometro_bloqueos', JSON.stringify(bloqueos));
+  };
 
   useEffect(() => {
     if (!supabaseConfigurado || !supabase) return;
@@ -42,12 +66,49 @@ export function useBullyometroData() {
   }, []);
 
   const sumarPunto = async (integranteId, tablero, color, reportandoComoId) => {
-    if (!supabase) return;
+    if (!supabase) return false;
 
-    if (tablero === 'bullygnometro') return;
+    if (tablero === 'bullygnometro') return false;
     if (!reportandoComoId) {
       setErrorDatos('Selecciona quién está reportando antes de sumar un punto.');
-      return;
+      return false;
+    }
+
+    const ahora = Date.now();
+    let bloqueosGuardados = estadoBloqueo;
+    try {
+      bloqueosGuardados = JSON.parse(localStorage.getItem('bullyometro_bloqueos') || '{}');
+    } catch {
+      bloqueosGuardados = estadoBloqueo;
+    }
+    const bloqueoActual = bloqueosGuardados[reportandoComoId];
+    if (bloqueoActual && bloqueoActual > ahora) {
+      const segundos = Math.ceil((bloqueoActual - ahora) / 1000);
+      setErrorDatos(`Espera ${segundos} segundos antes de hacer nuevos reportes.`);
+      return false;
+    }
+
+    const ventanaInicio = ahora - (10 * 60 * 1000);
+    let historialGuardado = historialReportes;
+    try {
+      historialGuardado = JSON.parse(localStorage.getItem('bullyometro_historial') || '[]');
+    } catch {
+      historialGuardado = historialReportes;
+    }
+    const reportesRecientes = historialGuardado.filter(
+      (reporte) =>
+        reporte.reportandoComoId === reportandoComoId &&
+        reporte.timestamp >= ventanaInicio
+    );
+
+    if (reportesRecientes.length >= 10) {
+      const nuevoBloqueo = ahora + (5 * 60 * 1000);
+      guardarBloqueos({
+        ...bloqueosGuardados,
+        [reportandoComoId]: nuevoBloqueo,
+      });
+      setErrorDatos('Límite alcanzado: espera 5 minutos antes de nuevos reportes.');
+      return false;
     }
 
     const registros = [
@@ -58,8 +119,24 @@ export function useBullyometroData() {
     const { error } = await supabase.from('puntos').insert(registros);
     if (error) {
       setErrorDatos(`Supabase ${error.code || ''}: ${error.message}`);
+      return false;
     } else {
       setErrorDatos('');
+      const reporte = {
+        reportandoComoId,
+        integranteId,
+        tablero,
+        color,
+        timestamp: ahora,
+      };
+      const nuevoHistorial = [
+        reporte,
+        ...historialGuardado.filter(
+          (item) => item.timestamp >= ahora - (10 * 60 * 1000)
+        ),
+      ].slice(0, 100);
+      guardarHistorial(nuevoHistorial);
+      return true;
     }
   };
 
@@ -118,5 +195,7 @@ export function useBullyometroData() {
     actualizarIntegrante,
     supabaseConfigurado,
     errorDatos,
+    historialReportes,
+    estadoBloqueo,
   };
 }

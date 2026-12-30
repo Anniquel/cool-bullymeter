@@ -28,6 +28,8 @@ export default function App() {
     actualizarIntegrante,
     supabaseConfigurado,
     errorDatos,
+    historialReportes,
+    estadoBloqueo,
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
 
@@ -82,6 +84,21 @@ export default function App() {
     if (guardado) cerrarModalIntegrante();
   };
 
+  const ahora = Date.now();
+  const reportesRecientes = historialReportes.filter(
+    (reporte) => reporte.timestamp >= ahora - (10 * 60 * 1000)
+  );
+  const reportesPorPersona = reportesRecientes.reduce((resumen, reporte) => {
+    const nombre = integrantes.find(
+      (integrante) => String(integrante.id) === String(reporte.reportandoComoId)
+    )?.nombre || 'Integrante';
+    resumen[nombre] = (resumen[nombre] || 0) + 1;
+    return resumen;
+  }, {});
+  const reporterosRecientes = Object.entries(reportesPorPersona)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -132,6 +149,18 @@ export default function App() {
         )}
 
         <Navbar pestana={pestana} onCambiarPestana={setPestana} />
+
+        {reporterosRecientes.length > 0 && (
+          <section className="recent-reports" aria-label="Reportes recientes">
+            <div className="recent-reports-title">Actividad reciente</div>
+            {reporterosRecientes.map(([nombre, cantidad]) => (
+              <div className="recent-report" key={nombre}>
+                <span>{nombre} reportó recientemente</span>
+                <strong>{cantidad} puntos reportados</strong>
+              </div>
+            ))}
+          </section>
+        )}
 
         {pestana !== 'traductor' ? (
           <>

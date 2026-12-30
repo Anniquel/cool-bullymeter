@@ -18,6 +18,15 @@ export function TarjetaIntegrante({
 
   const manejarClic = (colorId) => {
     if (soloLectura) return;
+    const reportado = onSumarPunto(persona.id, tablero, colorId);
+    if (reportado && typeof reportado.then === 'function') {
+      reportado.then((exito) => {
+        if (!exito) return;
+        setAnimandoColor(colorId);
+        setTimeout(() => setAnimandoColor(null), 650);
+      });
+      return;
+    }
     setAnimandoColor(colorId);
     setTimeout(() => setAnimandoColor(null), 650);
     onSumarPunto(persona.id, tablero, colorId);
