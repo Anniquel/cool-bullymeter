@@ -30,6 +30,8 @@ export default function App() {
     errorDatos,
     historialReportes,
     estadoBloqueo,
+    reportesPublicos,
+    cargarReportesPublicos,
     confirmacionLimite,
     responderConfirmacionLimite,
     mensajeBloqueo,
@@ -37,6 +39,9 @@ export default function App() {
   } = useBullyometroData();
   const { veredicto, cargandoJuez, pedirVeredicto, traduccion, cargandoTono, traducirTono } = useAsistenteIA();
   const [mensajeReporte, setMensajeReporte] = useState('');
+  const [comentarioReporte, setComentarioReporte] = useState('');
+  const [panelReportes, setPanelReportes] = useState(false);
+  const [modalComentario, setModalComentario] = useState(null);
   const [mensajeReportePropio, setMensajeReportePropio] = useState('');
   const [personasAutoDeshabilitadas, setPersonasAutoDeshabilitadas] = useState(() => {
     try {
@@ -104,20 +109,7 @@ export default function App() {
     if (guardado) cerrarModalIntegrante();
   };
 
-  const ahora = Date.now();
-  const reportesRecientes = historialReportes.filter(
-    (reporte) => reporte.timestamp >= ahora - (10 * 60 * 1000)
-  );
-  const reportesPorPersona = reportesRecientes.reduce((resumen, reporte) => {
-    const nombre = integrantes.find(
-      (integrante) => String(integrante.id) === String(reporte.reportandoComoId)
-    )?.nombre || 'Integrante';
-    resumen[nombre] = (resumen[nombre] || 0) + 1;
-    return resumen;
-  }, {});
-  const reporterosRecientes = Object.entries(reportesPorPersona)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3);
+  const reportesRecientes = reportesPublicos.slice(0, 3);
 
   return (
     <div className="app-shell">
@@ -174,6 +166,103 @@ export default function App() {
           </section>
         </div>
       )}
+      {modalComentario && (
+        <div
+          className="modal-backdrop comment-backdrop"
+          onMouseDown={() => setModalComentario(null)}
+        >
+          <section
+            className="comment-modal"
+            role="dialog"
+            aria-modal="true"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setModalComentario(null)}
+              aria-label="Cerrar"
+            >
+              ×
+            </button>
+            <h2>Comentario anónimo</h2>
+            <p>Opcional. No se mostrará quién lo escribió.</p>
+            <textarea
+              value={comentarioReporte}
+              onChange={(event) => setComentarioReporte(event.target.value)}
+              maxLength={500}
+              rows={4}
+              placeholder="Escribe una breve explicación..."
+            />
+            <div className="comment-actions">
+              <button type="button" onClick={() => setModalComentario(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const comentario = comentarioReporte.trim();
+                  setModalComentario(null);
+                  await sumarPunto(
+                    modalComentario.integranteId,
+                    modalComentario.tablero,
+                    modalComentario.color,
+                    reportandoComoId,
+                    comentario
+                  );
+                  setComentarioReporte('');
+                }}
+              >
+                Registrar punto
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {panelReportes && (
+        <div
+          className="modal-backdrop reports-backdrop"
+          onMouseDown={() => setPanelReportes(false)}
+        >
+          <section
+            className="reports-modal"
+            role="dialog"
+            aria-modal="true"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setPanelReportes(false)}
+              aria-label="Cerrar"
+            >
+              ×
+            </button>
+            <h2>Todos los reportes</h2>
+            <div className="reports-list">
+              {reportesPublicos.map((reporte) => (
+                <article className="public-report" key={reporte.id}>
+                  <div>
+                    <strong>                    {reporte.reportado_nombre ||
+                      reporte.reportado ||
+                      reporte.nombre ||
+                      'Integrante'}</strong>
+                    <span className={`public-report-color ${reporte.color}`}>
+                      {reporte.color}
+                    </span>
+                  </div>
+                  <p>{reporte.comentario || 'Reporte sin comentario.'}</p>
+                  {reporte.creado_en && (
+                    <time>
+                      {new Date(reporte.creado_en).toLocaleString()}
+                    </time>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
       <header className="top-bar">
         <div className="brand">
           <span className="brand-icon"><Shield size={20} /></span>
@@ -223,15 +312,39 @@ export default function App() {
 
         <Navbar pestana={pestana} onCambiarPestana={setPestana} />
 
-        {reporterosRecientes.length > 0 && (
+        {reportesRecientes.length > 0 && (
           <section className="recent-reports" aria-label="Reportes recientes">
             <div className="recent-reports-title">Actividad reciente</div>
-            {reporterosRecientes.map(([nombre, cantidad]) => (
-              <div className="recent-report" key={nombre}>
-                <span>{nombre} reportó recientemente</span>
-                <strong>{cantidad} puntos reportados</strong>
+            {reportesRecientes.map((reporte) => (
+              <div className="recent-report" key={reporte.id}>
+                <span>
+                  {reporte.reportado_nombre ||
+                    reporte.reportado ||
+                    reporte.nombre ||
+                    'Integrante'} fue reportado
+                </span>
+                <strong className="recent-report-detail">
+                  {reporte.color && (
+                    <span className={`recent-report-color ${reporte.color}`}>
+                      {reporte.color}
+                    </span>
+                  )}
+                  <span className="recent-report-comment">
+                    {reporte.comentario || 'Sin comentario'}
+                  </span>
+                </strong>
               </div>
             ))}
+            <button
+              type="button"
+              className="recent-reports-more"
+              onClick={() => {
+                cargarReportesPublicos();
+                setPanelReportes(true);
+              }}
+            >
+              Ver más
+            </button>
           </section>
         )}
 
@@ -241,9 +354,10 @@ export default function App() {
               tablero={pestana}
               integrantes={integrantes}
               puntos={puntos}
-              onSumarPunto={(integranteId, tablero, color) =>
-                sumarPunto(integranteId, tablero, color, reportandoComoId)
-              }
+              onSumarPunto={(integranteId, tablero, color) => {
+                setModalComentario({ integranteId, tablero, color });
+                return Promise.resolve(false);
+              }}
               reportandoComoId={reportandoComoId}
               personasAutoDeshabilitadas={personasAutoDeshabilitadas}
               onIntentarReportePropio={() => {

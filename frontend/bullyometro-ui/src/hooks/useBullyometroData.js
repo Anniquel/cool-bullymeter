@@ -4,6 +4,7 @@ import { supabase, supabaseConfigurado } from '../lib/supabaseClient';
 export function useBullyometroData() {
   const [integrantes, setIntegrantes] = useState([]);
   const [puntos, setPuntos] = useState([]);
+  const [reportesPublicos, setReportesPublicos] = useState([]);
   const [errorDatos, setErrorDatos] = useState('');
   const [historialReportes, setHistorialReportes] = useState(() => {
     try {
@@ -62,14 +63,20 @@ export function useBullyometroData() {
       const { data: registros, error: errorPuntos } = await supabase
         .from('puntos')
         .select('*');
+      const { data: reportes, error: errorReportes } = await supabase
+        .from('reportes_publicos')
+        .select('*')
+        .order('creado_en', { ascending: false })
+        .limit(30);
 
-      const error = errorIntegrantes || errorPuntos;
+      const error = errorIntegrantes || errorPuntos || errorReportes;
       if (error) {
         setErrorDatos(`Supabase ${error.code || ''}: ${error.message}`);
         console.error('Error cargando datos de Supabase:', error);
       }
       if (personas) setIntegrantes(personas);
       if (registros) setPuntos(registros);
+      if (reportes) setReportesPublicos(reportes);
     };
 
     cargarInicial();
@@ -85,7 +92,24 @@ export function useBullyometroData() {
     return () => supabase.removeChannel(canal);
   }, []);
 
-  const sumarPunto = async (integranteId, tablero, color, reportandoComoId) => {
+  const cargarReportesPublicos = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from('reportes_publicos')
+      .select('*')
+      .order('creado_en', { ascending: false })
+      .limit(30);
+
+    if (!error && data) setReportesPublicos(data);
+  };
+
+  const sumarPunto = async (
+    integranteId,
+    tablero,
+    color,
+    reportandoComoId,
+    comentario = ''
+  ) => {
     if (!supabase) return false;
 
     if (tablero === 'bullygnometro') return false;
@@ -159,9 +183,30 @@ export function useBullyometroData() {
       }
     }
 
+    const reportGroupId =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const comentarioFinal = comentario.trim().slice(0, 500) || null;
     const registros = [
-      { integrante_id: integranteId, tablero: 'bullyometro', color },
-      { integrante_id: reportandoComoId, tablero: 'bullygnometro', color },
+      {
+        integrante_id: integranteId,
+        tablero: 'bullyometro',
+        color,
+        comentario: comentarioFinal,
+        reportante_id: reportandoComoId,
+        report_group_id: reportGroupId,
+        creado_en: new Date().toISOString(),
+      },
+      {
+        integrante_id: reportandoComoId,
+        tablero: 'bullygnometro',
+        color,
+        comentario: comentarioFinal,
+        reportante_id: reportandoComoId,
+        report_group_id: reportGroupId,
+        creado_en: new Date().toISOString(),
+      },
     ];
 
     const { error } = await supabase.from('puntos').insert(registros);
@@ -184,6 +229,7 @@ export function useBullyometroData() {
         ),
       ].slice(0, 100);
       guardarHistorial(nuevoHistorial);
+      await cargarReportesPublicos();
       return true;
     }
   };
@@ -245,6 +291,8 @@ export function useBullyometroData() {
     errorDatos,
     historialReportes,
     estadoBloqueo,
+    reportesPublicos,
+    cargarReportesPublicos,
     confirmacionLimite,
     responderConfirmacionLimite,
     mensajeBloqueo,

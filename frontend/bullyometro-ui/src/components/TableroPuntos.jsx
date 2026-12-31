@@ -14,6 +14,30 @@ export function TableroPuntos({
 }) {
   let martirId = null;
 
+  const integrantesOrdenados = [...integrantes].sort((personaA, personaB) => {
+    const totalA = puntos
+      .filter(
+        (punto) =>
+          String(punto.integrante_id) === String(personaA.id) &&
+          punto.tablero === tablero
+      )
+      .reduce((total, punto) => {
+        const peso = COLORES.find((color) => color.id === punto.color)?.peso || 0;
+        return total + peso;
+      }, 0);
+    const totalB = puntos
+      .filter(
+        (punto) =>
+          String(punto.integrante_id) === String(personaB.id) &&
+          punto.tablero === tablero
+      )
+      .reduce((total, punto) => {
+        const peso = COLORES.find((color) => color.id === punto.color)?.peso || 0;
+        return total + peso;
+      }, 0);
+    return totalB - totalA;
+  });
+
   if (tablero === 'bullygnometro') {
     const candidatos = integrantes
       .map((persona) => {
@@ -70,7 +94,7 @@ export function TableroPuntos({
       </div>
 
       <div className="member-list">
-        {integrantes.map((persona) => (
+        {integrantesOrdenados.map((persona) => (
           <TarjetaIntegrante
             key={persona.id}
             persona={persona}

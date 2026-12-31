@@ -76,7 +76,7 @@ def traducir_tono(datos: SolicitudTraduccion):
     prompt = (
         f"Modo: {datos.modo}. Analiza este mensaje laboral: '{datos.texto}'. "
         "Si es 'decodificar', explica con humor qué quiso decir realmente. "
-        "Si es 'suavizar', reescríbelo de forma ultra diplomática."
+        "Si es 'suavizar', reescribe el mensaje en español profesional, claro y cordial. Conserva la intención y los datos, sin chistes ni modismos."
     )
     # Envía el prompt a Gemini y pide una respuesta JSON con la forma indicada.
     response = client.models.generate_content(
@@ -97,8 +97,8 @@ def analizar_drama(datos: SolicitudDrama):
     # model_dump_json serializa el modelo validado para incluirlo en el prompt.
     prompt = (
         f"Aquí están los puntajes de la oficina esta semana: {datos.model_dump_json()}. "
-        "Actúa como un juez de paz dramático pero chistoso. Da un veredicto de 3 líneas "
-        "nombrando al 'Peligro Público' y al 'Mártir de la Oficina', y sugiere una tregua. Manten un tono dominicano pero no forzado y puedes darle un tique de humor negro."
+        "Eres un juez de paz de oficina, dramático y con humor dominicano natural."
+        "Usa solo los datos recibidos y no inventes hechos. Burla la situación, nunca el físico, género, origen ni vida personal. Da 3 líneas y una sentencia ligera de reconciliación. (ej: x deberia comprarle desayuno a y)"
     )
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",

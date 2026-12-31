@@ -242,12 +242,74 @@ button {
   box-shadow: 3px 3px 0 #17162b;
 }
 
+.comment-modal {
+  position: relative;
+  width: min(520px, calc(100% - 24px));
+  padding: 22px;
+  background: #fff;
+  border: 3px solid #17162b;
+  border-radius: 14px;
+  box-shadow: 7px 7px 0 #17162b;
+  text-align: left;
+}
+
+.comment-modal h2 {
+  margin: 0 30px 6px 0;
+  color: #17162b;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+.comment-modal p {
+  margin: 0 0 10px;
+  color: #77758a;
+  font-size: 11px;
+}
+
+.comment-modal textarea {
+  width: 100%;
+  resize: vertical;
+  max-height: 180px;
+  min-height: 92px;
+  padding: 10px;
+  color: #17162b;
+  background: #fff;
+  border: 2px solid #17162b;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.comment-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.comment-actions button {
+  min-height: 44px;
+  border: 2.5px solid #17162b;
+  border-radius: 8px;
+  background: #fff;
+  color: #17162b;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.comment-actions button:last-child {
+  background: #ffc928;
+  box-shadow: 3px 3px 0 #17162b;
+}
+
 .recent-reports {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
-  padding: 8px;
+  padding: 7px 86px 7px 7px;
+  position: relative;
+  min-height: 72px;
   background: #fff;
   border: 2px solid #17162b;
   border-radius: 12px;
@@ -256,6 +318,9 @@ button {
 
 .recent-reports-title {
   grid-column: 1 / -1;
+  position: absolute;
+  top: 9px;
+  left: 10px;
   color: #77758a;
   font-size: 9px;
   font-weight: 900;
@@ -268,7 +333,9 @@ button {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 7px 9px;
+  min-height: 58px;
+  justify-content: flex-end;
+  padding: 20px 9px 7px;
   background: #f8f7f2;
   border: 1px solid #ddd9ca;
   border-radius: 8px;
@@ -283,6 +350,121 @@ button {
 .recent-report strong {
   color: #17162b;
   font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-report-detail {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+
+.recent-report-color {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 19px;
+  padding: 2px 7px;
+  color: #17162b;
+  text-shadow: none;
+  opacity: 1;
+  border: 1.5px solid #17162b;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  box-shadow: 1px 1px 0 #17162b;
+}
+
+.recent-report .recent-report-detail .recent-report-color {
+  color: #17162b !important;
+  font-weight: 1000;
+  filter: none;
+}
+
+.recent-report-color.verde { background: #39bea2; }
+.recent-report-color.amarillo { background: #ffc928; }
+.recent-report-color.naranja { background: #fb8d3c; }
+.recent-report-color.rosado { background: #ff4b94; }
+
+.recent-report-comment {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.recent-reports-more {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  width: 70px;
+  height: 38px;
+  transform: translateY(-50%);
+  color: #17162b;
+  background: #ffc928;
+  border: 2px solid #17162b;
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 #17162b;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.reports-modal {
+  position: relative;
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100svh - 48px);
+  padding: 20px;
+  background: #fff;
+  border: 3px solid #17162b;
+  border-radius: 14px;
+  box-shadow: 7px 7px 0 #17162b;
+}
+
+.reports-modal h2 {
+  margin: 0 30px 14px 0;
+  color: #17162b;
+  font-size: 20px;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.reports-list {
+  max-height: calc(100svh - 150px);
+  display: grid;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.public-report {
+  padding: 10px 12px;
+  background: #f8f7f2;
+  border: 2px solid #17162b;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.public-report > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.public-report p {
+  margin: 7px 0 5px;
+  color: #4d4b63;
+  font-size: 12px;
+}
+
+.public-report time {
+  color: #77758a;
+  font-size: 9px;
 }
 
 .tabs {
@@ -1224,6 +1406,23 @@ button {
 @media (max-width: 700px) {
   .recent-reports {
     grid-template-columns: 1fr;
+    min-height: auto;
+    padding: 42px 7px 7px;
+  }
+
+  .recent-reports-title {
+    position: absolute;
+  }
+
+  .recent-report {
+    min-height: 52px;
+  }
+
+  .recent-reports-more {
+    position: static;
+    width: 100%;
+    height: 34px;
+    transform: none;
   }
 
   .bottom-actions {
